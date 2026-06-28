@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+fzf_dir="$HOME/personal/fzf"
+
+if [[ ! -d "$fzf_dir/.git" ]]; then
+  git clone git@github.com:junegunn/fzf.git "$fzf_dir"
+fi
+
+"$fzf_dir/install" --all --no-update-rc

@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+dry="0"
+
+XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+
+while [[ $# > 0 ]]; do
+	if [[ $1 == "--dry" ]]; then
+		dry="1"
+	fi
+	shift
+done
+
+log() {
+	if [[ $dry == "1" ]]; then
+		echo "[DRY_RUN]: $@"
+	else
+		echo "$@"
+	fi
+}
+
+execute() {
+	log "execute $@"
+	if [[ $dry == "1" ]]; then
+		return
+	fi
+	"$@"
+}
+
+
+log "---------- dev-env ----------"
+
+copy_dir() {
+  from=$1
+  to=$2
+
+  if [[ -z "$to" || "$to" == "/" || "$to" == "$HOME" ]]; then
+    echo "Refusing dangerous destination: '$to'"
+    return 1
+  fi
+
+  pushd $from > /dev/null
+  dirs=$(find . -mindepth 1 -maxdepth 1 -type d)
+  for dir in $dirs; do
+    execute rm -rf $to/$dir
+    execute cp -r $dir $to/$dir
+  done
+  popd > /dev/null
+}
+copy_file() {
+  from=$1
+  to=$2
+  name=$(basename "$from")
+  target="$to/$name"
+
+#  if [[ ! -f "$from" ]]; then
+#    log "skip missing file: $from"
+#    return 0
+#  fi
+
+  if [[ -z "$to" || "$to" == "/" || "$target" == "$HOME" || "$target" == "/" ]]; then
+    echo "Refusing dangerous destination: '$target'"
+    return 1
+  fi
+
+  execute rm -f "$target"
+  execute cp  "$from" "$target"
+}
+
+ensure_line() {
+  file=$1
+  line=$2
+
+  if [[ -f "$file" ]] && grep -Fxq "$line" "$file"; then
+    log "skip existing line in $file: $line"
+    return
+  fi
+
+  log "append to $file: $line"
+  if [[ $dry == "1" ]]; then
+    return
+  fi
+
+  touch "$file"
+  printf "\n%s\n" "$line" >> "$file"
+}
+
+copy_dir "$script_dir/.config" $XDG_CONFIG_HOME
+copy_dir "$script_dir/.local" $HOME/.local
+if [[ -f "$script_dir/env/.zsh_profile" ]]; then
+  copy_file "$script_dir/env/.zsh_profile" "$HOME"
+fi
+copy_file "$script_dir/.specialconfig" $HOME
+ensure_line "$HOME/.zshrc" "[ -f \"\$HOME/.zsh_profile\" ] && source \"\$HOME/.zsh_profile\""

@@ -1,0 +1,2 @@
+## All that sweet sweet fzf
+[ -f "$HOME/.fzf.zsh" ] && source "$HOME/.fzf.zsh" 2>/dev/null
