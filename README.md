@@ -54,6 +54,32 @@ Check Neovim startup:
 nvim --headless '+quitall'
 ```
 
+
+## Local scripts
+
+Scripts in `.local/scripts/` are copied to `~/.local/scripts/` by `./dev-env`. Make sure this directory is on `PATH`; this repo expects `~/.zshrc` to include:
+
+```sh
+export PATH="$HOME/.local/scripts:$PATH"
+```
+
+Available scripts:
+
+- `tmux-sessionizer`: opens `fzf` over directories in `~/personal`, creates or switches to a tmux session named after the selected directory, starts the session in that directory, then runs `ready-tmux` inside it.
+- `ready-tmux`: if the current project has an executable `.ready-tmux`, run it; otherwise run `$HOME/.ready-tmux` if present; then clear the screen.
+
+Typical usage:
+
+```sh
+tmux-sessionizer
+```
+
+Dependencies:
+
+```text
+tmux, fzf
+```
+
 ## Layout
 
 ```text
