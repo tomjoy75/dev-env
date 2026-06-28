@@ -1,0 +1,11 @@
+# Editor swap/temp files
+*.swp
+.swp
+
+# Local scratch/output files
+out
+test.lua
+*_hidden_message
+
+# Local backups are recoverable from git history
+backups/
