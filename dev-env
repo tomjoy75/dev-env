@@ -87,6 +87,10 @@ ensure_line() {
 }
 
 copy_dir "$script_dir/.config" $XDG_CONFIG_HOME
+if [[ -d "$script_dir/.config/nvim" ]]; then
+  log "nvim config installed from $script_dir/.config/nvim"
+  log "For latest kickstart.nvim updates, see: https://github.com/nvim-lua/kickstart.nvim"
+fi
 copy_dir "$script_dir/.local" $HOME/.local
 if [[ -f "$script_dir/env/.zsh_profile" ]]; then
   copy_file "$script_dir/env/.zsh_profile" "$HOME"

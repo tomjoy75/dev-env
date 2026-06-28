@@ -1,8 +1,52 @@
 #!/usr/bin/env bash
+set -euo pipefail
 
-git clone -b v0.11.4 https://github.com/neovim/neovim.git $HOME/personal/neovim
-sudo apt install cmake gettext lua5.1 liblua5.1-0-dev
+neovim_dir="$HOME/personal/neovim"
 
-cd $HOME/personal/neovim
+sudo apt update
+sudo apt install -y \
+  build-essential \
+  cmake \
+  curl \
+  fd-find \
+  gettext \
+  git \
+  ninja-build \
+  nodejs \
+  npm \
+  ripgrep \
+  unzip \
+  xclip
+
+mkdir -p "$HOME/.local/bin"
+export PATH="$HOME/.local/bin:$PATH"
+
+if command -v fdfind >/dev/null 2>&1 && ! command -v fd >/dev/null 2>&1; then
+  ln -sf "$(command -v fdfind)" "$HOME/.local/bin/fd"
+fi
+
+echo "Installing latest tree-sitter CLI"
+npm install --prefix "$HOME/.local" -g tree-sitter-cli@latest
+tree-sitter --version
+
+latest_tag=$(git ls-remote --tags --refs https://github.com/neovim/neovim.git "v[0-9]*" | awk "{print \$2}" | sed "s|refs/tags/||" | grep -E "^v[0-9]+[.][0-9]+[.][0-9]+$" | sort -V | tail -n 1)
+
+if [[ -z "$latest_tag" ]]; then
+  echo "Could not resolve latest Neovim release tag" >&2
+  exit 1
+fi
+
+echo "Installing Neovim $latest_tag"
+
+if [[ ! -d "$neovim_dir/.git" ]]; then
+  git clone https://github.com/neovim/neovim.git "$neovim_dir"
+fi
+
+git -C "$neovim_dir" fetch --force --no-tags origin "refs/tags/${latest_tag}:refs/tags/${latest_tag}"
+git -C "$neovim_dir" switch --detach "$latest_tag"
+
+cd "$neovim_dir"
+echo "Cleaning previous Neovim build artifacts"
+rm -rf build .deps
 make CMAKE_BUILD_TYPE=RelWithDebInfo
 sudo make install
